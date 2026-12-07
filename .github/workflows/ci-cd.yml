@@ -8,7 +8,8 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}
+  # GHCR 要求镜像仓库名全小写，github.repository 会保留用户名大小写(Sinclare)，故写死小写
+  IMAGE_NAME: sinclare/k8s-cicd-demo
 
 jobs:
   # ============ CI：构建并推送镜像 ============
