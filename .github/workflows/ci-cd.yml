@@ -61,34 +61,26 @@ jobs:
     needs: build-and-push
     runs-on: self-hosted
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
       - name: Deploy to K3s
         shell: bash
         run: |
-          set -e
-          IMAGE="${REGISTRY}/${IMAGE_NAME}:${{ needs.build-and-push.outputs.image-tag }}"
+          # 内联 YAML(base64)，自包含，不依赖 checkout —— 规避 self-hosted runner 拉 GitHub 代码的网络问题
+          YAML_NAMESPACE="YXBpVmVyc2lvbjogdjEKa2luZDogTmFtZXNwYWNlCm1ldGFkYXRhOgogIG5hbWU6IGRlbW8KICBsYWJlbHM6CiAgICBuYW1lOiBkZW1vCg=="
+          YAML_DEPLOYMENT="YXBpVmVyc2lvbjogYXBwcy92MQpraW5kOiBEZXBsb3ltZW50Cm1ldGFkYXRhOgogIG5hbWU6IGs4cy1jaWNkLWRlbW8KICBuYW1lc3BhY2U6IGRlbW8KICBsYWJlbHM6CiAgICBhcHA6IGs4cy1jaWNkLWRlbW8Kc3BlYzoKICByZXBsaWNhczogMwogIHN0cmF0ZWd5OgogICAgdHlwZTogUm9sbGluZ1VwZGF0ZQogICAgcm9sbGluZ1VwZGF0ZToKICAgICAgbWF4U3VyZ2U6IDEgICAgICAgICMg5pu05paw5pe25pyA5aSa5q+U5pyf5pyb5Ymv5pys5aSaIDEg5LiqCiAgICAgIG1heFVuYXZhaWxhYmxlOiAwICAjIOabtOaWsOaXtuS4jeWFgeiuuOS4jeWPr+eUqOWJr+acrO+8jOS/neivgembtuWBnOacugogIHNlbGVjdG9yOgogICAgbWF0Y2hMYWJlbHM6CiAgICAgIGFwcDogazhzLWNpY2QtZGVtbwogIHRlbXBsYXRlOgogICAgbWV0YWRhdGE6CiAgICAgIGxhYmVsczoKICAgICAgICBhcHA6IGs4cy1jaWNkLWRlbW8KICAgIHNwZWM6CiAgICAgIGNvbnRhaW5lcnM6CiAgICAgICAgLSBuYW1lOiBhcHAKICAgICAgICAgICMgQ0kg5Lya6Ieq5Yqo5pu/5o2i6L+Z5Liq6ZWc5YOP5qCH562+CiAgICAgICAgICBpbWFnZTogZ2hjci5pby9ZT1VSX0dJVEhVQl9VU0VSTkFNRS9rOHMtY2ljZC1kZW1vOmxhdGVzdAogICAgICAgICAgaW1hZ2VQdWxsUG9saWN5OiBBbHdheXMKICAgICAgICAgIHBvcnRzOgogICAgICAgICAgICAtIG5hbWU6IGh0dHAKICAgICAgICAgICAgICBjb250YWluZXJQb3J0OiA4MDgwCiAgICAgICAgICBlbnY6CiAgICAgICAgICAgIC0gbmFtZTogQVBQX1ZFUlNJT04KICAgICAgICAgICAgICB2YWx1ZTogInYxLjAuMCIKICAgICAgICAgICAgLSBuYW1lOiBBUFBfQ09MT1IKICAgICAgICAgICAgICB2YWx1ZTogImJsdWUiCiAgICAgICAgICAgIC0gbmFtZTogUE9EX0lQCiAgICAgICAgICAgICAgdmFsdWVGcm9tOgogICAgICAgICAgICAgICAgZmllbGRSZWY6CiAgICAgICAgICAgICAgICAgIGZpZWxkUGF0aDogc3RhdHVzLnBvZElQCiAgICAgICAgICAgIC0gbmFtZTogTk9ERV9OQU1FCiAgICAgICAgICAgICAgdmFsdWVGcm9tOgogICAgICAgICAgICAgICAgZmllbGRSZWY6CiAgICAgICAgICAgICAgICAgIGZpZWxkUGF0aDogc3BlYy5ub2RlTmFtZQogICAgICAgICAgcmVzb3VyY2VzOgogICAgICAgICAgICByZXF1ZXN0czoKICAgICAgICAgICAgICBjcHU6ICI1MG0iCiAgICAgICAgICAgICAgbWVtb3J5OiAiNjRNaSIKICAgICAgICAgICAgbGltaXRzOgogICAgICAgICAgICAgIGNwdTogIjIwMG0iCiAgICAgICAgICAgICAgbWVtb3J5OiAiMTI4TWkiCiAgICAgICAgICBsaXZlbmVzc1Byb2JlOgogICAgICAgICAgICBodHRwR2V0OgogICAgICAgICAgICAgIHBhdGg6IC9oZWFsdGh6CiAgICAgICAgICAgICAgcG9ydDogaHR0cAogICAgICAgICAgICBpbml0aWFsRGVsYXlTZWNvbmRzOiAxMAogICAgICAgICAgICBwZXJpb2RTZWNvbmRzOiAxMAogICAgICAgICAgICBmYWlsdXJlVGhyZXNob2xkOiAzCiAgICAgICAgICByZWFkaW5lc3NQcm9iZToKICAgICAgICAgICAgaHR0cEdldDoKICAgICAgICAgICAgICBwYXRoOiAvcmVhZHl6CiAgICAgICAgICAgICAgcG9ydDogaHR0cAogICAgICAgICAgICBpbml0aWFsRGVsYXlTZWNvbmRzOiA1CiAgICAgICAgICAgIHBlcmlvZFNlY29uZHM6IDUKICAgICAgICAgIHNlY3VyaXR5Q29udGV4dDoKICAgICAgICAgICAgYWxsb3dQcml2aWxlZ2VFc2NhbGF0aW9uOiBmYWxzZQogICAgICAgICAgICBydW5Bc05vblJvb3Q6IGZhbHNlCg=="
+          YAML_SERVICE="YXBpVmVyc2lvbjogdjEKa2luZDogU2VydmljZQptZXRhZGF0YToKICBuYW1lOiBrOHMtY2ljZC1kZW1vCiAgbmFtZXNwYWNlOiBkZW1vCiAgbGFiZWxzOgogICAgYXBwOiBrOHMtY2ljZC1kZW1vCnNwZWM6CiAgdHlwZTogQ2x1c3RlcklQCiAgc2VsZWN0b3I6CiAgICBhcHA6IGs4cy1jaWNkLWRlbW8KICBwb3J0czoKICAgIC0gbmFtZTogaHR0cAogICAgICBwb3J0OiA4MAogICAgICB0YXJnZXRQb3J0OiBodHRwCiAgICAgIHByb3RvY29sOiBUQ1AK"
+          YAML_INGRESS="YXBpVmVyc2lvbjogbmV0d29ya2luZy5rOHMuaW8vdjEKa2luZDogSW5ncmVzcwptZXRhZGF0YToKICBuYW1lOiBrOHMtY2ljZC1kZW1vCiAgbmFtZXNwYWNlOiBkZW1vCiAgYW5ub3RhdGlvbnM6CiAgICBuZ2lueC5pbmdyZXNzLmt1YmVybmV0ZXMuaW8vcmV3cml0ZS10YXJnZXQ6IC8Kc3BlYzoKICBpbmdyZXNzQ2xhc3NOYW1lOiBuZ2lueAogIHJ1bGVzOgogICAgLSBob3N0OiBkZW1vLmNpY2QubG9jYWwKICAgICAgaHR0cDoKICAgICAgICBwYXRoczoKICAgICAgICAgIC0gcGF0aDogLwogICAgICAgICAgICBwYXRoVHlwZTogUHJlZml4CiAgICAgICAgICAgIGJhY2tlbmQ6CiAgICAgICAgICAgICAgc2VydmljZToKICAgICAgICAgICAgICAgIG5hbWU6IGs4cy1jaWNkLWRlbW8KICAgICAgICAgICAgICAgIHBvcnQ6CiAgICAgICAgICAgICAgICAgIG51bWJlcjogODAK"
+
+          echo "$YAML_NAMESPACE" | base64 -d | kubectl apply -f -
+          echo "$YAML_DEPLOYMENT" | base64 -d | kubectl apply -f -
+          echo "$YAML_SERVICE" | base64 -d | kubectl apply -f -
+          echo "$YAML_INGRESS" | base64 -d | kubectl apply -f -
+
+          TAG="${{ needs.build-and-push.outputs.image-tag }}"
+          IMAGE="${REGISTRY}/${IMAGE_NAME}:${TAG}"
           echo "Deploying image: $IMAGE"
-
-          # 如果命名空间和基础资源不存在则创建
-          kubectl apply -f k8s/namespace.yaml
-
-          # 更新镜像并触发滚动更新（保留 manifest 里的其他配置）
-          kubectl -n demo set image deployment/k8s-cicd-demo \
-            app="$IMAGE"
-
-          # 更新版本标签，便于区分不同构建
-          kubectl -n demo set env deployment/k8s-cicd-demo \
-            APP_VERSION="${{ needs.build-and-push.outputs.image-tag }}" \
-            APP_COLOR="blue"
-
-          # 等待滚动更新完成
+          kubectl -n demo set image deployment/k8s-cicd-demo app="$IMAGE"
+          kubectl -n demo set env deployment/k8s-cicd-demo APP_VERSION="$TAG"
           kubectl -n demo rollout status deployment/k8s-cicd-demo --timeout=180s
-
-          # 应用 Service 和 Ingress（幂等）
-          kubectl apply -f k8s/service.yaml
-          kubectl apply -f k8s/ingress.yaml
 
       - name: Verify deployment
         shell: bash
