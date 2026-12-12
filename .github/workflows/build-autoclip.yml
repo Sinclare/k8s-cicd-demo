@@ -13,6 +13,11 @@ env:
   # GHCR 仓库名必须全小写
   IMAGE_NAME: sinclare/autoclip
 
+# 新构建触发时取消旧构建，避免同一 tag 并发推送
+concurrency:
+  group: autoclip-image-build
+  cancel-in-progress: true
+
 jobs:
   build-autoclip:
     runs-on: ubuntu-latest
@@ -52,3 +57,13 @@ jobs:
         run: |
           echo "Image pushed: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest"
           docker buildx imagetools inspect ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest | head -20
+
+      # 设为公开包，K8s 无需 imagePullSecret 即可匿名拉取（旧 PAT 已失效）
+      - name: Make GHCR package public
+        run: |
+          curl -s -o /dev/null -w "set-public HTTP %{http_code}\n" \
+            -X PATCH \
+            -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/user/packages/container/autoclip/visibility" \
+            -d '{"visibility":"public"}'
