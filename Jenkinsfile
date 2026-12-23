@@ -63,8 +63,9 @@ pipeline {
                 )]) {
                     sh '''
                         echo "$GHCR_PASS" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
-                        docker build -t ${IMAGE}:${IMAGE_TAG} .
-                        docker push ${IMAGE}:${IMAGE_TAG}
+                        TAG="${IMAGE_TAG:-latest}"
+                        docker build -t ${IMAGE}:${TAG} .
+                        docker push ${IMAGE}:${TAG}
                         docker logout ghcr.io
                     '''
                 }
@@ -75,8 +76,9 @@ pipeline {
             steps {
                 echo '===== 改 Deployment 镜像 = 真正意义的"发布" ====='
                 sh '''
+                    TAG="${IMAGE_TAG:-latest}"
                     $TOOLS/kubectl set image deployment/k8s-cicd-demo \
-                        app=${IMAGE}:${IMAGE_TAG} -n demo
+                        app=${IMAGE}:${TAG} -n demo
                 '''
             }
         }
