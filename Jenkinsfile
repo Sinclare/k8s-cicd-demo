@@ -12,8 +12,8 @@ pipeline {
     parameters {
         string(name: 'IMAGE_TAG', defaultValue: 'latest',
                description: '要部署的镜像 tag，例如 latest 或 v1.0.1')
-        booleanParam(name: 'DO_BUILD', defaultValue: false,
-                     description: '是否重新构建并推送镜像（需 ghcr-token 凭据；关闭则只做部署）')
+        booleanParam(name: 'DO_BUILD', defaultValue: true,
+                     description: '是否重新构建并推送镜像（凭据 ghcr-token；关闭则只做部署）')
     }
 
     stages {
