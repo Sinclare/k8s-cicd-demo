@@ -105,3 +105,4 @@ MIT
 
 <!-- Jenkins Webhook auto-trigger test 2026-12-23 13:05:46 -->
 <!-- Gitea webhook auto trigger verify 13:07:39 -->
+<!-- webhook allowlist verify 13:13:18 -->
