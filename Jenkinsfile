@@ -62,6 +62,7 @@ pipeline {
                     passwordVariable: 'GHCR_PASS'
                 )]) {
                     sh '''
+                        export PATH="$TOOLS:$PATH"
                         echo "$GHCR_PASS" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
                         TAG="${IMAGE_TAG:-latest}"
                         docker build -t ${IMAGE}:${TAG} .
