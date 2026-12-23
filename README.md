@@ -104,3 +104,4 @@ helm install demo ./helm/k8s-cicd-demo -n demo --create-namespace \
 MIT
 
 <!-- Jenkins Webhook auto-trigger test 2026-12-23 13:05:46 -->
+<!-- Gitea webhook auto trigger verify 13:07:39 -->
