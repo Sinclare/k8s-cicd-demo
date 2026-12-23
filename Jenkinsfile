@@ -52,7 +52,7 @@ pipeline {
             }
         }
 
-        stage('④ 构建并推送镜像（可选）') {
+        stage('④ 构建并推送镜像') {
             when { expression { params.DO_BUILD } }
             steps {
                 echo '===== docker build & push ====='
@@ -80,6 +80,11 @@ pipeline {
                     TAG="${IMAGE_TAG:-latest}"
                     $TOOLS/kubectl set image deployment/k8s-cicd-demo \
                         app=${IMAGE}:${TAG} -n demo
+                    # 固定 tag（如 latest）重推时镜像名不变，Kubernetes 不会触发滚动；
+                    # 仅在本次重新构建镜像时强制滚动一次，确保拉到新镜像
+                    if [ "${DO_BUILD:-false}" = "true" ]; then
+                        $TOOLS/kubectl rollout restart deployment/k8s-cicd-demo -n demo
+                    fi
                 '''
             }
         }
