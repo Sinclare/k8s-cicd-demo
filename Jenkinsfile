@@ -10,8 +10,8 @@ pipeline {
     }
 
     parameters {
-        string(name: 'IMAGE_TAG', defaultValue: 'latest',
-               description: '要部署的镜像 tag，例如 latest 或 v1.0.1')
+        string(name: 'IMAGE_TAG', defaultValue: '',
+               description: '留空 = 自动取本次提交 SHA 前 7 位（不可变 tag）；手动指定时填已存在的 tag（DO_BUILD=false 时必须指定）')
         booleanParam(name: 'DO_BUILD', defaultValue: true,
                      description: '是否重新构建并推送镜像（凭据 ghcr-token；关闭则只做部署）')
     }
@@ -42,20 +42,26 @@ pipeline {
 
         stage('③ 构建与测试') {
             steps {
-                echo '===== Node.js 语法检查与测试 ====='
+                echo '===== Node.js 语法检查与测试，并确定本次发布的不可变 TAG ====='
                 sh '''
                     export PATH="$TOOLS/node20/bin:$TOOLS:$PATH"
                     cd app
                     node -c server.js && echo "语法检查通过"
                     npm test 2>/dev/null || echo "项目无测试脚本，跳过"
                 '''
+                script {
+                    // 经过②拉取代码后工作区已有 .git，取短 SHA 作为不可变镜像 tag
+                    def shortSha = sh(script: 'git rev-parse --short=7 HEAD', returnStdout: true).trim()
+                    env.BUILD_TAG = params.IMAGE_TAG?.trim() ? params.IMAGE_TAG.trim() : shortSha
+                    echo "本次发布 TAG=${env.BUILD_TAG} (commit=${shortSha})"
+                }
             }
         }
 
         stage('④ 构建并推送镜像') {
             when { expression { params.DO_BUILD } }
             steps {
-                echo '===== docker build & push ====='
+                echo "===== docker build & push: ${env.BUILD_TAG} ====="
                 withCredentials([usernamePassword(
                     credentialsId: 'ghcr-token',
                     usernameVariable: 'GHCR_USER',
@@ -64,9 +70,8 @@ pipeline {
                     sh '''
                         export PATH="$TOOLS:$PATH"
                         echo "$GHCR_PASS" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
-                        TAG="${IMAGE_TAG:-latest}"
-                        docker build -t ${IMAGE}:${TAG} .
-                        docker push ${IMAGE}:${TAG}
+                        docker build -t ${IMAGE}:${BUILD_TAG} .
+                        docker push ${IMAGE}:${BUILD_TAG}
                         docker logout ghcr.io
                     '''
                 }
@@ -75,16 +80,11 @@ pipeline {
 
         stage('⑤ 部署到 K8s') {
             steps {
-                echo '===== 改 Deployment 镜像 = 真正意义的"发布" ====='
+                echo "===== 改 Deployment 镜像 = ${env.BUILD_TAG}（不可变 tag 天然触发滚动） ====="
                 sh '''
-                    TAG="${IMAGE_TAG:-latest}"
                     $TOOLS/kubectl set image deployment/k8s-cicd-demo \
-                        app=${IMAGE}:${TAG} -n demo
-                    # 固定 tag（如 latest）重推时镜像名不变，Kubernetes 不会触发滚动；
-                    # 仅在本次重新构建镜像时强制滚动一次，确保拉到新镜像
-                    if [ "${DO_BUILD:-false}" = "true" ]; then
-                        $TOOLS/kubectl rollout restart deployment/k8s-cicd-demo -n demo
-                    fi
+                        app=${IMAGE}:${BUILD_TAG} -n demo
+                    # 每次 commit 产生唯一 tag，Pod 模板必然变化，无需 rollout restart
                 '''
             }
         }
@@ -100,7 +100,10 @@ pipeline {
 
         stage('⑦ 验证服务') {
             steps {
-                sh 'curl -sS -o /dev/null -w "HTTP %{http_code}\\n" http://192.168.58.128:30081/'
+                sh '''
+                    echo "当前镜像: $($TOOLS/kubectl get deploy k8s-cicd-demo -n demo -o jsonpath='{.spec.template.spec.containers[0].image}')"
+                    curl -sS -o /dev/null -w "HTTP %{http_code}\\n" http://192.168.58.128:30081/
+                '''
             }
         }
     }
